@@ -41,9 +41,8 @@ set(SKEL_SOURCES
     framework.cpp
     markdown.cpp
     image_cache.cpp
-    attachment.cpp
+    helpers.cpp
     stb_impl.cpp
-    types.cpp
     config.cpp
 )
 

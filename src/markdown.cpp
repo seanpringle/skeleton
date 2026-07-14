@@ -1,6 +1,5 @@
 #include "markdown.h"
-#include "types.h"
-#include "attachment.h"
+#include "helpers.h"
 
 #include <cassert>
 

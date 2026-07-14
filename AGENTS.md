@@ -8,8 +8,7 @@ src/                    ← framework — don't modify
   framework.h           App base class + run() entry point
   markdown.h/cpp        md4c-backed markdown renderer
   image_cache..         SDL texture cache
-  attachment..          base64, SHA-256, image downscale
-  types.h/cpp           slugify, sanitize_utf8, table helpers
+  helpers.h/cpp         base64, SHA-256, image downscale, slugify, sanitize_utf8, table helpers
   config.h/cpp          font settings + throttle constants
   stb_impl.cpp          stb_image implementations
 vendor/

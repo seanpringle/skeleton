@@ -280,9 +280,8 @@ A final paragraph with `inline code`, **bold text**, and _emphasised text_.
 // Frame rendering
 // ═══════════════════════════════════════════════════════════════════
 
-static void render_frame(bool& show_demo, bool& done) {
-    if (show_demo)
-        ImGui::ShowDemoWindow(&show_demo);
+static void render_frame(bool& done) {
+    ImGui::ShowDemoWindow();
 
     // Markdown test window
     SetNextWindowSize(ImVec2(600, 500), ImGuiCond_FirstUseEver);
@@ -297,12 +296,6 @@ static void render_frame(bool& show_demo, bool& done) {
         }
     }
     End();
-
-    // Show the demo window toggle
-    if (BeginMainMenuBar()) {
-        if (MenuItem("Demo Window", nullptr, &show_demo)) {}
-        EndMainMenuBar();
-    }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -319,7 +312,6 @@ int gui_main(const Config& cfg) {
     auto last_event_time = Clock::now();
     bool is_idle = false;
     bool done = false;
-    bool show_demo = true;
 
     while (!done) {
         bool had_events = false;
@@ -363,7 +355,7 @@ int gui_main(const Config& cfg) {
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
 
-        render_frame(show_demo, done);
+        render_frame(done);
 
         ImGui::Render();
         SDL_SetRenderDrawColor(gfx.renderer, 18, 18, 18, 255);

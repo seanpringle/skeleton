@@ -1,0 +1,14 @@
+#pragma once
+
+#include <string>
+
+// ── Frame throttle defaults ──
+inline constexpr int kDefaultActiveDurationMs = 2000; // stay at full rate for 2s after last event
+inline constexpr int kDefaultIdlePollMs = 100;        // poll interval when idle (ms) ≈ 10 FPS
+
+struct Config {
+    // Font settings (empty paths = auto-detect via fontconfig)
+    std::string font_sans; // path to sans-serif font file
+    std::string font_mono; // path to monospace font file
+    int font_size = 18;    // base font size in points (before display scaling)
+};

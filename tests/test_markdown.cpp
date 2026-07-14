@@ -61,3 +61,41 @@ TEST_CASE("table_blank_lines empty string", "[table]") {
     ensure_table_blank_lines(s);
     CHECK(s.empty());
 }
+
+// ── Additional table tests ported from Cima ──
+
+TEST_CASE("table_blank_lines leaves multiple blank lines unchanged", "[table]") {
+    std::string s = "text\n\n\n| A |";
+    ensure_table_blank_lines(s);
+    CHECK(s == "text\n\n\n| A |");
+}
+
+TEST_CASE("table_blank_lines only inserts for first row of table", "[table]") {
+    std::string s = "text\n| A |\n| B |";
+    ensure_table_blank_lines(s);
+    CHECK(s == "text\n\n| A |\n| B |");
+}
+
+TEST_CASE("table_blank_lines leaves leading newline unchanged", "[table]") {
+    std::string s = "\n| A |";
+    ensure_table_blank_lines(s);
+    CHECK(s == "\n| A |");
+}
+
+TEST_CASE("table_blank_lines does nothing with no table", "[table]") {
+    std::string s = "no table here";
+    ensure_table_blank_lines(s);
+    CHECK(s == "no table here");
+}
+
+TEST_CASE("table_blank_lines two separate tables both get blanks", "[table]") {
+    std::string s = "a\n| 1 |\n\nb\n| 2 |";
+    ensure_table_blank_lines(s);
+    CHECK(s == "a\n\n| 1 |\n\nb\n\n| 2 |");
+}
+
+TEST_CASE("table_blank_lines multi-row multi-table", "[table]") {
+    std::string s = "x\n| 1 |\n| 2 |\n\ny\n| 3 |";
+    ensure_table_blank_lines(s);
+    CHECK(s == "x\n\n| 1 |\n| 2 |\n\ny\n\n| 3 |");
+}

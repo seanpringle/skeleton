@@ -9,11 +9,15 @@
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlrenderer3.h"
 
+using namespace skeleton;
+
 // ── Global instances ──
+namespace skeleton {
 SDL_Window* g_window = nullptr;
 SDL_Renderer* g_renderer = nullptr;
 ImageCache* g_image_cache = nullptr;
 ImFont* g_mono_font = nullptr;
+}
 
 // ── Fontconfig helpers ──
 
@@ -241,6 +245,8 @@ static void handle_display_scale_change(SDL_Window* window, SDL_Renderer* render
 // run — application entry point (main loop)
 // ═══════════════════════════════════════════════════════════════════
 
+namespace skeleton {
+
 int run(App& app, const Config& cfg) {
     GuiBootstrap gfx(app.title(), cfg);
     if (gfx.result_code)
@@ -315,3 +321,5 @@ int run(App& app, const Config& cfg) {
 
     return 0;
 }
+
+} // namespace skeleton

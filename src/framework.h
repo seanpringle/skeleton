@@ -4,9 +4,11 @@
 
 #include <SDL3/SDL.h>
 
-// ── Forward declarations ──
+// ── Forward declarations (global scope — these are types from imgui / image_cache) ──
 struct ImFont;
 class ImageCache;
+
+namespace skeleton {
 
 // ── Global framework state ──
 /// SDL window handle.
@@ -44,3 +46,15 @@ public:
 /// each frame until the window is closed.
 /// Returns 0 on success.
 int run(App& app, const Config& cfg = Config{});
+
+} // namespace skeleton
+
+// Bring skeleton globals into global scope for backward compatibility.
+// This allows existing code that uses g_renderer, g_image_cache, etc.
+// to continue working without qualifying with skeleton::.
+using skeleton::g_window;
+using skeleton::g_renderer;
+using skeleton::g_image_cache;
+using skeleton::g_mono_font;
+using skeleton::App;
+using skeleton::run;

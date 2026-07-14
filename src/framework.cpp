@@ -201,12 +201,13 @@ struct GuiBootstrap {
 // SDL event handling
 // ═══════════════════════════════════════════════════════════════════
 
-static bool handle_sdl_events(bool& had_events) {
+static bool handle_sdl_events(App& app, bool& had_events) {
     had_events = false;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         had_events = true;
         ImGui_ImplSDL3_ProcessEvent(&event);
+        app.on_event(event);
         if (event.type == SDL_EVENT_QUIT)
             return true;
         if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
@@ -271,7 +272,7 @@ int run(App& app, const Config& cfg) {
         // Drain all remaining events
         {
             bool more = false;
-            if (handle_sdl_events(more)) {
+            if (handle_sdl_events(app, more)) {
                 done = true;
                 break;
             }

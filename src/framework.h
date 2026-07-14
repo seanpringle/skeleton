@@ -28,6 +28,9 @@ public:
 
     /// Optional: called for every SDL event before the default handler.
     virtual void on_event(const SDL_Event& /*event*/) {}
+
+    /// Window title. Override to set a custom title.
+    virtual std::string title() const { return "skeleton"; }
 };
 
 /// Enter the SDL/ImGui main loop.

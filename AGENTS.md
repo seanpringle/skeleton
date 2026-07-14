@@ -24,12 +24,13 @@ tests/
 
 ## Creating a new app
 
-Subclass `App`, implement `render()`, call `run()`:
+Subclass `App`, implement `render()` (and optionally `title()`), call `run()`:
 
 ```cpp
 #include "framework.h"
 
 class MyApp : public App {
+    std::string title() const override { return "My App"; }
     void render() override {
         // Draw ImGui windows here
     }
@@ -89,6 +90,7 @@ When the skeleton is updated, the app picks up fixes automatically.
 | Feature | Detail |
 |---|---|
 | SDL3 window + ImGui | Initialised, DPI-aware, dark style |
+| Window title | Customisable via `title()` override |
 | Font loading | fontconfig auto-discovery, HiDPI scaling |
 | Variable FPS | Full rate for 2 s after last event, then ~10 FPS idle |
 | DPI changes | Handled dynamically on Wayland/macOS |

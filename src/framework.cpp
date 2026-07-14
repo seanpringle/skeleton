@@ -116,14 +116,14 @@ struct GuiBootstrap {
     SDL_Renderer* renderer = nullptr;
     int result_code = 0;
 
-    GuiBootstrap(const Config& cfg) {
+    GuiBootstrap(const std::string& title, const Config& cfg) {
         if (!SDL_Init(SDL_INIT_VIDEO)) {
             SDL_Log("SDL_Init error: %s", SDL_GetError());
             result_code = 1;
             return;
         }
 
-        window = SDL_CreateWindow("skeleton", 1280, 720,
+        window = SDL_CreateWindow(title.c_str(), 1280, 720,
             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (!window) {
             SDL_Log("SDL_CreateWindow error: %s", SDL_GetError());
@@ -238,7 +238,7 @@ static void handle_display_scale_change(SDL_Window* window, SDL_Renderer* render
 // ═══════════════════════════════════════════════════════════════════
 
 int run(App& app, const Config& cfg) {
-    GuiBootstrap gfx(cfg);
+    GuiBootstrap gfx(app.title(), cfg);
     if (gfx.result_code)
         return gfx.result_code;
 

@@ -46,7 +46,7 @@ endif()
 # ── Framework sources ──
 set(SKEL_SOURCES
     src/framework.cpp
-    src/gui_markdown.cpp
+    src/markdown.cpp
     src/image_cache.cpp
     src/attachment.cpp
     src/stb_impl.cpp

@@ -1,5 +1,5 @@
 #include "framework.h"
-#include "gui_markdown.h"
+#include "markdown.h"
 #include "image_cache.h"
 
 #include <chrono>
@@ -84,8 +84,8 @@ static bool find_font_pair(std::string& out_sans, std::string& out_mono, const C
 // GuiBootstrap — RAII for SDL + ImGui lifecycle
 // ═══════════════════════════════════════════════════════════════════
 
-// Alias mono_font → g_mono_font so gui_markdown still works via the old name.
-// gui_markdown.h declares `extern ImFont* mono_font`; point it at g_mono_font.
+// Alias mono_font → g_mono_font so markdown still works via the old name.
+// markdown.h declares `extern ImFont* mono_font`; point it at g_mono_font.
 ImFont* mono_font = nullptr;
 
 /// Set to true by the event handler when the display scale changes.

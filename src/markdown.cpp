@@ -1,4 +1,4 @@
-#include "gui_markdown.h"
+#include "markdown.h"
 #include "types.h"
 #include "attachment.h"
 

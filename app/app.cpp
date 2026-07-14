@@ -1,5 +1,5 @@
 #include "app.h"
-#include "gui_markdown.h"
+#include "markdown.h"
 
 #include "imgui.h"
 

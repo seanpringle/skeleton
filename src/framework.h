@@ -9,6 +9,8 @@ struct ImFont;
 class ImageCache;
 
 // ── Global framework state ──
+/// SDL window handle.
+extern SDL_Window* g_window;
 /// SDL renderer (for texture creation in ImageCache etc.).
 extern SDL_Renderer* g_renderer;
 /// Global image cache.

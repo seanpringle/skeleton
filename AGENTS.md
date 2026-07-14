@@ -101,9 +101,10 @@ When the skeleton is updated, the app picks up fixes automatically.
 ## Globals accessible from app code
 
 ```cpp
-extern SDL_Renderer* g_renderer;   // for SDL textures
-extern ImageCache*   g_image_cache;
-extern ImFont*       g_mono_font;  // monospace font for code
+extern SDL_Window*    g_window;      // SDL window handle
+extern SDL_Renderer*  g_renderer;    // for SDL textures
+extern ImageCache*    g_image_cache;
+extern ImFont*        g_mono_font;   // monospace font for code
 ```
 
 ## Build & run (skeleton repo)

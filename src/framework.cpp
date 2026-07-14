@@ -10,6 +10,7 @@
 #include "backends/imgui_impl_sdlrenderer3.h"
 
 // ── Global instances ──
+SDL_Window* g_window = nullptr;
 SDL_Renderer* g_renderer = nullptr;
 ImageCache* g_image_cache = nullptr;
 ImFont* g_mono_font = nullptr;
@@ -139,6 +140,7 @@ struct GuiBootstrap {
             return;
         }
 
+        g_window = window;
         g_renderer = renderer;
         g_image_cache = new ImageCache(renderer);
 
@@ -181,6 +183,7 @@ struct GuiBootstrap {
     ~GuiBootstrap() {
         delete g_image_cache;
         g_image_cache = nullptr;
+        g_window = nullptr;
         g_renderer = nullptr;
         ImGui_ImplSDLRenderer3_Shutdown();
         ImGui_ImplSDL3_Shutdown();

@@ -117,7 +117,7 @@ struct GuiBootstrap {
     int result_code = 0;
 
     GuiBootstrap(const std::string& title, const Config& cfg) {
-        if (!SDL_Init(SDL_INIT_VIDEO)) {
+        if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
             SDL_Log("SDL_Init error: %s", SDL_GetError());
             result_code = 1;
             return;

@@ -1,0 +1,37 @@
+#pragma once
+
+#include "config.h"
+
+#include <SDL3/SDL.h>
+
+// ── Forward declarations ──
+struct ImFont;
+class ImageCache;
+
+// ── Global framework state ──
+/// SDL renderer (for texture creation in ImageCache etc.).
+extern SDL_Renderer* g_renderer;
+/// Global image cache.
+extern ImageCache* g_image_cache;
+/// Mono font loaded by the framework (set during bootstrap).
+extern ImFont* g_mono_font;
+
+// ── Abstract app interface ──
+/// Subclass this and implement render() to build your app.
+/// Pass an instance to run() to enter the main loop.
+class App {
+public:
+    virtual ~App() = default;
+
+    /// Called once per frame. Draw your ImGui windows here.
+    virtual void render() = 0;
+
+    /// Optional: called for every SDL event before the default handler.
+    virtual void on_event(const SDL_Event& /*event*/) {}
+};
+
+/// Enter the SDL/ImGui main loop.
+/// Initialises everything (SDL, ImGui, fonts, DPI), then calls app.render()
+/// each frame until the window is closed.
+/// Returns 0 on success.
+int run(App& app, const Config& cfg = Config{});

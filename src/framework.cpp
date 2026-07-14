@@ -1,7 +1,6 @@
-#include "gui_app.h"
+#include "framework.h"
 #include "gui_markdown.h"
 #include "image_cache.h"
-#include "config.h"
 
 #include <chrono>
 #include <thread>
@@ -10,11 +9,10 @@
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlrenderer3.h"
 
-using namespace ImGui;
-
 // ── Global instances ──
 SDL_Renderer* g_renderer = nullptr;
 ImageCache* g_image_cache = nullptr;
+ImFont* g_mono_font = nullptr;
 
 // ── Fontconfig helpers ──
 
@@ -86,12 +84,14 @@ static bool find_font_pair(std::string& out_sans, std::string& out_mono, const C
 // GuiBootstrap — RAII for SDL + ImGui lifecycle
 // ═══════════════════════════════════════════════════════════════════
 
+// Alias mono_font → g_mono_font so gui_markdown still works via the old name.
+// gui_markdown.h declares `extern ImFont* mono_font`; point it at g_mono_font.
 ImFont* mono_font = nullptr;
 
 /// Set to true by the event handler when the display scale changes.
 static bool g_display_scale_changed = false;
 
-void load_fonts(SDL_Window* window, const Config& cfg, float font_scale = 1.0f) {
+static void load_fonts(SDL_Window* window, const Config& cfg, float font_scale = 1.0f) {
     ImFontConfig font_cfg;
     font_cfg.OversampleH = 2;
     float fs = static_cast<float>(cfg.font_size) * font_scale;
@@ -108,6 +108,7 @@ void load_fonts(SDL_Window* window, const Config& cfg, float font_scale = 1.0f) 
                 "using ImGui built-in default font");
         mono_font = ImGui::GetIO().Fonts->Fonts[0];
     }
+    g_mono_font = mono_font;
 }
 
 struct GuiBootstrap {
@@ -233,76 +234,10 @@ static void handle_display_scale_change(SDL_Window* window, SDL_Renderer* render
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Test markdown string
+// run — application entry point (main loop)
 // ═══════════════════════════════════════════════════════════════════
 
-static const char* kTestMarkdown = R"(
-# Heading 1
-
-A paragraph with **bold**, *italic*, ~~strikethrough~~, `inline code`, and a [link](https://example.com).
-
-## Heading 2
-
-> A blockquote with multiple lines.
-> Second line of the quote.
-
-### Heading 3
-
-- Unordered list item 1
-- Unordered list item 2
-  - Nested unordered item
-
-#### Heading 4
-
-1. Ordered list item 1
-2. Ordered list item 2
-
-```cpp
-// Code block
-int main() {
-    return 0;
-}
-```
-
-| Column A | Column B | Column C |
-|----------|----------|----------|
-| Cell 1   | Cell 2   | Cell 3   |
-| Cell 4   | Cell 5   | Cell 6   |
-
----
-
-Horizontal rule above.
-
-A final paragraph with `inline code`, **bold text**, and _emphasised text_.
-)";
-
-// ═══════════════════════════════════════════════════════════════════
-// Frame rendering
-// ═══════════════════════════════════════════════════════════════════
-
-static void render_frame(bool& done) {
-    ImGui::ShowDemoWindow();
-
-    // Markdown test window
-    SetNextWindowSize(ImVec2(600, 500), ImGuiCond_FirstUseEver);
-    if (Begin("Markdown Test", nullptr, ImGuiWindowFlags_None)) {
-        if (CollapsingHeader("Test Markdown", ImGuiTreeNodeFlags_DefaultOpen)) {
-            render_content(kTestMarkdown);
-        }
-        if (CollapsingHeader("Raw Source")) {
-            PushFont(mono_font);
-            TextUnformatted(kTestMarkdown);
-            PopFont();
-        }
-    }
-    End();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// gui_main — application entry point
-// ═══════════════════════════════════════════════════════════════════
-
-int gui_main(const Config& cfg) {
+int run(App& app, const Config& cfg) {
     GuiBootstrap gfx(cfg);
     if (gfx.result_code)
         return gfx.result_code;
@@ -321,6 +256,7 @@ int gui_main(const Config& cfg) {
             SDL_Event event;
             if (SDL_WaitEventTimeout(&event, kDefaultIdlePollMs)) {
                 ImGui_ImplSDL3_ProcessEvent(&event);
+                app.on_event(event);
                 had_events = true;
                 if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                     done = true;
@@ -355,7 +291,7 @@ int gui_main(const Config& cfg) {
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
 
-        render_frame(done);
+        app.render();
 
         ImGui::Render();
         SDL_SetRenderDrawColor(gfx.renderer, 18, 18, 18, 255);

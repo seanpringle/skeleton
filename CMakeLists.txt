@@ -43,10 +43,9 @@ else()
     target_link_libraries(skel_md4c INTERFACE ${MD4C_LIB})
 endif()
 
-# ── Common source files ──
+# ── Framework sources ──
 set(SKEL_SOURCES
-    src/main.cpp
-    src/gui_app.cpp
+    src/framework.cpp
     src/gui_markdown.cpp
     src/image_cache.cpp
     src/attachment.cpp
@@ -67,22 +66,27 @@ set(IMGUI_SOURCES
     ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp
 )
 
-add_executable(skeleton
+# ── Skeleton framework (static library) ──
+add_library(skeleton STATIC
     ${SKEL_SOURCES}
     ${IMGUI_SOURCES}
 )
-target_include_directories(skeleton PRIVATE src vendor/stb)
-target_include_directories(skeleton PRIVATE ${imgui_SOURCE_DIR})
-target_include_directories(skeleton PRIVATE ${imgui_SOURCE_DIR}/backends)
-target_include_directories(skeleton PRIVATE ${imgui_SOURCE_DIR}/misc/cpp)
-target_compile_definitions(skeleton PRIVATE IMGUI_USE_WCHAR32=1)
+target_include_directories(skeleton PUBLIC src vendor/stb)
+target_include_directories(skeleton PUBLIC ${imgui_SOURCE_DIR})
+target_include_directories(skeleton PUBLIC ${imgui_SOURCE_DIR}/backends)
+target_include_directories(skeleton PUBLIC ${imgui_SOURCE_DIR}/misc/cpp)
+target_compile_definitions(skeleton PUBLIC IMGUI_USE_WCHAR32=1)
 if(FONTCONFIG_FOUND)
     target_compile_definitions(skeleton PRIVATE SKEL_HAVE_FONTCONFIG=1)
     target_include_directories(skeleton PRIVATE ${FONTCONFIG_INCLUDE_DIRS})
-    target_link_libraries(skeleton PRIVATE SDL3::SDL3 skel_md4c ${FONTCONFIG_LIBRARIES} OpenSSL::Crypto)
+    target_link_libraries(skeleton PUBLIC SDL3::SDL3 skel_md4c OpenSSL::Crypto ${FONTCONFIG_LIBRARIES})
 else()
-    target_link_libraries(skeleton PRIVATE SDL3::SDL3 skel_md4c Fontconfig::Fontconfig OpenSSL::Crypto)
+    target_link_libraries(skeleton PUBLIC SDL3::SDL3 skel_md4c OpenSSL::Crypto Fontconfig::Fontconfig)
 endif()
+
+# ── Example app ──
+add_executable(app app/main.cpp app/app.cpp)
+target_link_libraries(app PRIVATE skeleton)
 
 # ── Test targets ──
 add_executable(test_markdown tests/test_markdown.cpp)

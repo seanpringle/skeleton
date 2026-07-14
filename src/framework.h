@@ -31,6 +31,10 @@ public:
 
     /// Window title. Override to set a custom title.
     virtual std::string title() const { return "skeleton"; }
+
+    /// Override to return true if the app needs continuous high-FPS rendering
+    /// even without user input (e.g. animations, streaming).
+    virtual bool keep_active() const { return false; }
 };
 
 /// Enter the SDL/ImGui main loop.

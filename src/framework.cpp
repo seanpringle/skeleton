@@ -306,7 +306,7 @@ int run(App& app, const Config& cfg) {
         auto idle_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             Clock::now() - last_event_time).count();
 
-        is_idle = idle_ms >= kDefaultActiveDurationMs;
+        is_idle = !app.keep_active() && idle_ms >= kDefaultActiveDurationMs;
     }
 
     return 0;

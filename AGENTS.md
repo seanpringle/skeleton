@@ -92,7 +92,7 @@ When the skeleton is updated, the app picks up fixes automatically.
 | SDL3 window + ImGui | Initialised, DPI-aware, dark style |
 | Window title | Customisable via `title()` override |
 | Font loading | fontconfig auto-discovery, HiDPI scaling |
-| Variable FPS | Full rate for 2 s after last event, then ~10 FPS idle |
+| Frame throttle | Full rate for 2 s after last event, then ~10 FPS idle; opt out via `keep_active()` override |
 | DPI changes | Handled dynamically on Wayland/macOS |
 | Markdown rendering | `render_content()` — all GFM block types |
 | Image cache | `ImageCache` with LRU eviction |

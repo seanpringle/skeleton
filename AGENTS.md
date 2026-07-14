@@ -3,18 +3,24 @@
 ## Structure
 
 ```
-src/            ← framework — don't modify
-  framework.h    App base class + run() entry point
-  markdown.h/cpp md4c-backed markdown renderer
-  image_cache..  SDL texture cache
-  attachment..   base64, SHA-256, image downscale
-  types.h/cpp    slugify, sanitize_utf8, table helpers
-  config.h/cpp   font settings + throttle constants
-  stb_impl.cpp   stb_image implementations
-app/            ← your code
-  app.h          your App subclass declaration
-  app.cpp        your render() implementation
-  main.cpp       entry point: instantiate app, call run()
+src/                    ← framework — don't modify
+  CMakeLists.txt        self-contained library target (consumable via add_subdirectory)
+  framework.h           App base class + run() entry point
+  markdown.h/cpp        md4c-backed markdown renderer
+  image_cache..         SDL texture cache
+  attachment..          base64, SHA-256, image downscale
+  types.h/cpp           slugify, sanitize_utf8, table helpers
+  config.h/cpp          font settings + throttle constants
+  stb_impl.cpp          stb_image implementations
+vendor/
+  stb/                  stb_image headers
+examples/
+  demo/                 example app (the old app/)
+    CMakeLists.txt
+    app.h / app.cpp / main.cpp
+tests/
+  CMakeLists.txt
+  test_markdown.cpp
 ```
 
 ## Creating a new app
@@ -36,6 +42,49 @@ int main() {
 }
 ```
 
+### Quick-start (copy example)
+
+Copy `examples/demo/` to a new directory, rename `DemoApp`, and fill in `render()`.
+Then create a `CMakeLists.txt` that vendors the skeleton (see below).
+
+### Vendor the skeleton (recommended)
+
+Use a git submodule or subtree so framework fixes propagate automatically:
+
+```
+my_app/
+  CMakeLists.txt
+  app/
+    app.h / app.cpp / main.cpp
+  vendor/
+    skeleton/        ← git submodule (only src/ and vendor/ needed)
+      src/
+      vendor/
+```
+
+Your `CMakeLists.txt`:
+
+```cmake
+cmake_minimum_required(VERSION 3.25)
+project(my_app LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_subdirectory(vendor/skeleton/src)
+
+add_executable(my_app app/main.cpp app/app.cpp)
+target_link_libraries(my_app PRIVATE skeleton)
+```
+
+Build:
+```sh
+cmake -B build
+cmake --build build
+```
+
+When the skeleton is updated, the app picks up fixes automatically.
+
 ## What the framework gives you
 
 | Feature | Detail |
@@ -56,15 +105,10 @@ extern ImageCache*   g_image_cache;
 extern ImFont*       g_mono_font;  // monospace font for code
 ```
 
-## Build & run
+## Build & run (skeleton repo)
 
 ```sh
 cmake -B build
 cmake --build build
 build/app             # run the example app
 ```
-
-## Quick-start template
-
-To start fresh: copy `app/` to a new directory, change `DemoApp` to your
-class name, and fill in `render()`. Link against the `skeleton` library.

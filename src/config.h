@@ -10,9 +10,10 @@ inline constexpr int kDefaultIdlePollMs = 100;        // poll interval when idle
 
 struct Config {
     // Font settings (empty paths = auto-detect via fontconfig)
-    std::string font_sans; // path to sans-serif font file
-    std::string font_mono; // path to monospace font file
-    int font_size = 18;    // base font size in points (before display scaling)
+    std::string font_sans;     // path to sans-serif font file
+    std::string font_mono;     // path to monospace font file
+    std::string font_fallback; // path to symbol/emoji fallback font (empty = auto-detect)
+    int font_size = 18;        // base font size in points (before display scaling)
 };
 
 } // namespace skeleton

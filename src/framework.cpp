@@ -85,6 +85,42 @@ static bool find_font_pair(std::string& out_sans, std::string& out_mono, const C
     return false;
 }
 
+// Try to find a symbol/emoji fallback font for codepoints DejaVu doesn't cover.
+// Search order: explicit path → Symbola → Noto Sans Symbols 2 → Noto Emoji.
+// Noto Color Emoji is intentionally skipped: it's a CBDT/CBLC bitmap font that
+// stb_truetype (our rasterizer) cannot handle.
+static bool find_fallback_font(std::string& out_path, const Config& cfg) {
+    // Explicit path in config takes priority
+    if (!cfg.font_fallback.empty()) {
+        // Check if file exists (basic sanity)
+        if (FILE* f = fopen(cfg.font_fallback.c_str(), "rb")) {
+            fclose(f);
+            out_path = cfg.font_fallback;
+            return true;
+        }
+        SDL_Log("Warning: font_fallback '%s' not found, falling back to auto-detect",
+                cfg.font_fallback.c_str());
+    }
+
+    // Auto-detect candidates via fontconfig
+    static const char* candidates[] = {
+        "Symbola",
+        "Noto Sans Symbols 2",
+        "Noto Emoji",
+    };
+
+    for (const char* name : candidates) {
+        std::string p = find_system_font(name);
+        if (!p.empty()) {
+            out_path = std::move(p);
+            SDL_Log("Using fallback font: %s", out_path.c_str());
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // GuiBootstrap — RAII for SDL + ImGui lifecycle
 // ═══════════════════════════════════════════════════════════════════
@@ -103,9 +139,34 @@ static void load_fonts(SDL_Window* window, const Config& cfg, float font_scale =
 
     std::string sans_path, mono_path;
     if (find_font_pair(sans_path, mono_path, cfg)) {
-        ImGui::GetIO().Fonts->Clear();
-        ImGui::GetIO().Fonts->AddFontFromFileTTF(sans_path.c_str(), fs, &font_cfg);
-        mono_font = ImGui::GetIO().Fonts->AddFontFromFileTTF(mono_path.c_str(), fs, &font_cfg);
+        ImGuiIO& io = ImGui::GetIO();
+        io.Fonts->Clear();
+
+        // 1. Find fallback font once (cached result)
+        std::string fallback_path;
+        bool has_fallback = find_fallback_font(fallback_path, cfg);
+
+        // 2. Load base sans font → Fonts[0]
+        io.Fonts->AddFontFromFileTTF(sans_path.c_str(), fs, &font_cfg);
+
+        // 3. Merge fallback into sans (Fonts.back() == Fonts[0])
+        if (has_fallback) {
+            ImFontConfig merge_cfg;
+            merge_cfg.MergeMode = true;
+            merge_cfg.OversampleH = 2;
+            io.Fonts->AddFontFromFileTTF(fallback_path.c_str(), fs, &merge_cfg);
+        }
+
+        // 4. Load mono font → Fonts[1]
+        mono_font = io.Fonts->AddFontFromFileTTF(mono_path.c_str(), fs, &font_cfg);
+
+        // 5. Merge fallback into mono (Fonts.back() == Fonts[1])
+        if (has_fallback) {
+            ImFontConfig merge_cfg;  // separate instance for future GlyphOffset tuning
+            merge_cfg.MergeMode = true;
+            merge_cfg.OversampleH = 2;
+            io.Fonts->AddFontFromFileTTF(fallback_path.c_str(), fs, &merge_cfg);
+        }
     }
 
     if (!mono_font) {

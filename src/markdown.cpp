@@ -331,16 +331,21 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
             // Check hover on child region (reliable, no item-state dependency)
             if (IsMouseHoveringRect(child_min, child_max)) {
                 float pad = 4.0f * (GetFontSize() / 18.0f); // DPI-aware scaling
-                float sb_size = GetStyle().ScrollbarSize;
 
+                // Only inset for vertical scrollbar when content exceeds the 15-line cap
+                float sb_inset = (extents.y > GetTextLineHeightWithSpacing() * 15)
+                    ? GetStyle().ScrollbarSize : 0.0f;
+
+                // Size button wide enough for both "Copy" and "Copied!" so it doesn't overflow
+                float text_w = std::max(CalcTextSize("Copy").x, CalcTextSize("Copied!").x);
                 ImVec2 btn_size = ImVec2(
-                    CalcTextSize("Copy").x + GetStyle().FramePadding.x * 2,
+                    text_w + GetStyle().FramePadding.x * 2,
                     GetFrameHeight()
                 );
 
-                // Top-right, inset by WindowPadding, scrollbar track, and pad
+                // Top-right, inset by WindowPadding, scrollbar track (if visible), and pad
                 ImVec2 btn_br = child_max
-                    - ImVec2(GetStyle().WindowPadding.x + sb_size + pad,
+                    - ImVec2(GetStyle().WindowPadding.x + sb_inset + pad,
                              GetStyle().WindowPadding.y + pad);
                 ImVec2 btn_tl = btn_br - btn_size;
 

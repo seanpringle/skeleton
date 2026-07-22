@@ -318,15 +318,13 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
 
         TextUnformatted(ctx.code_buf.c_str());
 
-        EndChild();
-        PopFont();
-
-        // ── Copy button overlay (after EndChild so it floats above, not inside) ──
+        // ── Copy button overlay (inside child, at fixed screen position) ──
         sweep_copy_timestamps();
 
         if (!ctx.code_buf.empty()) {
-            ImVec2 child_min = GetItemRectMin();
-            ImVec2 child_max = GetItemRectMax();
+            // Child window's screen rect — use GetWindowPos/Size (inside the child)
+            ImVec2 child_min = GetWindowPos();
+            ImVec2 child_max = child_min + GetWindowSize();
 
             // Check hover on child region (reliable, no item-state dependency)
             if (IsMouseHoveringRect(child_min, child_max)) {
@@ -359,7 +357,7 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
                 bool btn_hovered = IsItemHovered();
                 bool clicked = IsItemClicked();
 
-                // Draw the button visuals with the parent window's draw list
+                // Draw the button visuals with the child window's draw list
                 ImDrawList* dl = GetWindowDrawList();
                 ImU32 bg_col = btn_hovered ? IM_COL32(120, 120, 120, 220)
                                            : IM_COL32(80, 80, 80, 200);
@@ -384,6 +382,9 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
                 SetCursorPos(saved_cursor); // restore layout — no drift
             }
         }
+
+        EndChild();
+        PopFont();
 
         ctx.newline(type);
         ctx.in_code_block = false;

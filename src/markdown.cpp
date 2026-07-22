@@ -347,18 +347,9 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
                              GetStyle().WindowPadding.y + pad);
                 ImVec2 btn_tl = btn_br - btn_size;
 
-                // Save layout cursor so the invisible button doesn't drift subsequent items
-                ImVec2 saved_cursor = GetCursorPos();
-
-                SetCursorScreenPos(btn_tl);
-                string btn_id = "##mdcopy_" + id;
-                InvisibleButton(btn_id.c_str(), btn_size);
-
-                bool btn_hovered = IsItemHovered();
-                bool clicked = IsItemClicked();
-
                 // Draw the button visuals with the child window's draw list
                 ImDrawList* dl = GetWindowDrawList();
+                bool btn_hovered = IsMouseHoveringRect(btn_tl, btn_br);
                 ImU32 bg_col = btn_hovered ? IM_COL32(120, 120, 120, 220)
                                            : IM_COL32(80, 80, 80, 200);
                 dl->AddRectFilled(btn_tl, btn_br, bg_col, 4.0f);
@@ -374,12 +365,11 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
                 ImVec2 text_pos = btn_tl + (btn_size - text_size) * 0.5f;
                 dl->AddText(text_pos, IM_COL32(255, 255, 255, 255), label);
 
-                if (clicked) {
+                // Manual click detection on release (avoids SetCursorScreenPos assertion)
+                if (IsMouseReleased(ImGuiMouseButton_Left) && btn_hovered) {
                     SetClipboardText(ctx.code_buf.c_str());
                     s_copy_timestamps[key] = now;
                 }
-
-                SetCursorPos(saved_cursor); // restore layout — no drift
             }
         }
 

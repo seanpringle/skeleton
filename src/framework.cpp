@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <thread>
+#include <cstdio>
 
 #include "imgui.h"
 #include "backends/imgui_impl_sdl3.h"
@@ -142,7 +143,7 @@ static void load_fonts(SDL_Window* window, const Config& cfg, float font_scale =
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
 
-        // 1. Find fallback font once (cached result)
+        // 1. Find fallback font (reused for both sans and mono merges below)
         std::string fallback_path;
         bool has_fallback = find_fallback_font(fallback_path, cfg);
 
@@ -150,6 +151,13 @@ static void load_fonts(SDL_Window* window, const Config& cfg, float font_scale =
         io.Fonts->AddFontFromFileTTF(sans_path.c_str(), fs, &font_cfg);
 
         // 3. Merge fallback into sans (Fonts.back() == Fonts[0])
+        //
+        // GlyphRanges is left null (default). The SDL renderer3 backend sets
+        // ImGuiBackendFlags_RendererHasTextures so glyphs load on-demand and
+        // all source codepoints (incl. SMP emoji from the fallback) are
+        // reachable. A backend WITHOUT that flag would preload only
+        // GetGlyphRangesDefault() (Latin-only) — SMP codepoints would silently
+        // disappear. Re-evaluate GlyphRanges before swapping backends.
         if (has_fallback) {
             ImFontConfig merge_cfg;
             merge_cfg.MergeMode = true;

@@ -18,14 +18,34 @@
 #include <md4c.h>
 #include <string>
 #include <sstream>
+#include <unordered_map>
 
 using namespace ImGui;
 using std::string;
 using std::string_view;
 using std::stringstream;
+using std::unordered_map;
 using std::vector;
 
 namespace {
+
+// ── Copy-button state (persistent across frames) ──
+static unordered_map<string, double> s_copy_timestamps;
+
+static string copy_key(int block_idx, const string& content) {
+    // code_blocks index + content hash prevents stale "Copied!" on reordered content
+    return std::to_string(block_idx) + "_" + std::to_string(std::hash<string>{}(content));
+}
+
+static void sweep_copy_timestamps() {
+    double now = GetTime();
+    for (auto it = s_copy_timestamps.begin(); it != s_copy_timestamps.end();) {
+        if (now - it->second > 5.0)
+            it = s_copy_timestamps.erase(it);
+        else
+            ++it;
+    }
+}
 
 void text_unformatted_ellipsis(const string& text) {
     auto canvas = GetContentRegionAvail();
@@ -300,6 +320,65 @@ static int leave_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
 
         EndChild();
         PopFont();
+
+        // ── Copy button overlay (after EndChild so it floats above, not inside) ──
+        sweep_copy_timestamps();
+
+        if (!ctx.code_buf.empty()) {
+            ImVec2 child_min = GetItemRectMin();
+            ImVec2 child_max = GetItemRectMax();
+
+            // Check hover on child region (reliable, no item-state dependency)
+            if (IsMouseHoveringRect(child_min, child_max)) {
+                float pad = 4.0f * (GetFontSize() / 18.0f); // DPI-aware scaling
+                float sb_size = GetStyle().ScrollbarSize;
+
+                ImVec2 btn_size = ImVec2(
+                    CalcTextSize("Copy").x + GetStyle().FramePadding.x * 2,
+                    GetFrameHeight()
+                );
+
+                // Top-right, inset by WindowPadding, scrollbar track, and pad
+                ImVec2 btn_br = child_max
+                    - ImVec2(GetStyle().WindowPadding.x + sb_size + pad,
+                             GetStyle().WindowPadding.y + pad);
+                ImVec2 btn_tl = btn_br - btn_size;
+
+                // Save layout cursor so the invisible button doesn't drift subsequent items
+                ImVec2 saved_cursor = GetCursorPos();
+
+                SetCursorScreenPos(btn_tl);
+                string btn_id = "##mdcopy_" + id;
+                InvisibleButton(btn_id.c_str(), btn_size);
+
+                bool btn_hovered = IsItemHovered();
+                bool clicked = IsItemClicked();
+
+                // Draw the button visuals with the parent window's draw list
+                ImDrawList* dl = GetWindowDrawList();
+                ImU32 bg_col = btn_hovered ? IM_COL32(120, 120, 120, 220)
+                                           : IM_COL32(80, 80, 80, 200);
+                dl->AddRectFilled(btn_tl, btn_br, bg_col, 4.0f);
+
+                // Determine label
+                string key = copy_key(ctx.code_blocks, ctx.code_buf);
+                double now = GetTime();
+                auto it = s_copy_timestamps.find(key);
+                bool show_copied = (it != s_copy_timestamps.end() && now - it->second < 1.5);
+                const char* label = show_copied ? "Copied!" : "Copy";
+
+                ImVec2 text_size = CalcTextSize(label);
+                ImVec2 text_pos = btn_tl + (btn_size - text_size) * 0.5f;
+                dl->AddText(text_pos, IM_COL32(255, 255, 255, 255), label);
+
+                if (clicked) {
+                    SetClipboardText(ctx.code_buf.c_str());
+                    s_copy_timestamps[key] = now;
+                }
+
+                SetCursorPos(saved_cursor); // restore layout — no drift
+            }
+        }
 
         ctx.newline(type);
         ctx.in_code_block = false;

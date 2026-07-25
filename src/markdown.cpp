@@ -200,6 +200,8 @@ static int enter_block_cb(MD_BLOCKTYPE type, void* detail, void* userdata) {
         break;
     }
     case MD_BLOCK_CODE: {
+        if (ctx.list_levels)
+            ctx.newline(type);     // ensure code block starts on new line within list items
         ctx.in_code_block = true;
         ctx.code_buf.clear();
         break;

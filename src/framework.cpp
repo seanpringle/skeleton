@@ -20,6 +20,29 @@ ImageCache* g_image_cache = nullptr;
 ImFont* g_mono_font = nullptr;
 }
 
+// ── Screenshot / quit state (main thread only — same thread as run()) ──
+namespace {
+struct ScreenshotState {
+    std::string path;
+    bool pending = false;
+};
+ScreenshotState g_screenshot;
+bool g_quit_requested = false;
+}
+
+namespace skeleton {
+
+void App::schedule_screenshot(std::string path) {
+    g_screenshot.path = std::move(path);
+    g_screenshot.pending = true;
+}
+
+void App::quit() {
+    g_quit_requested = true;
+}
+
+}
+
 // ── Fontconfig helpers ──
 
 #include <fontconfig/fontconfig.h>
@@ -317,6 +340,10 @@ static void handle_display_scale_change(SDL_Window* window, SDL_Renderer* render
 namespace skeleton {
 
 int run(App& app, const Config& cfg) {
+    // Reset per-run state (guards against a second run() in the same process).
+    g_screenshot = {};
+    g_quit_requested = false;
+
     GuiBootstrap gfx(app.title(), cfg);
     if (gfx.result_code)
         return gfx.result_code;
@@ -376,9 +403,24 @@ int run(App& app, const Config& cfg) {
         SDL_SetRenderDrawColor(gfx.renderer, 18, 18, 18, 255);
         SDL_RenderClear(gfx.renderer);
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), gfx.renderer);
+
+        // ── Scheduled screenshot (before present: captures the current backbuffer) ──
+        if (g_screenshot.pending) {
+            g_screenshot.pending = false;
+            std::string path = std::move(g_screenshot.path);
+            bool ok = false;
+            if (SDL_Surface* surface = SDL_RenderReadPixels(gfx.renderer, nullptr)) {
+                ok = SDL_SavePNG(surface, path.c_str());
+                SDL_DestroySurface(surface);
+            }
+            SDL_Log("Screenshot %s: %s", path.c_str(),
+                    ok ? "saved" : SDL_GetError());
+            app.on_screenshot_result(path, ok);
+        }
+
         SDL_RenderPresent(gfx.renderer);
 
-        if (done)
+        if (done || g_quit_requested)
             break;
 
         // ── Decide whether to throttle next frame ──
@@ -388,7 +430,7 @@ int run(App& app, const Config& cfg) {
         is_idle = !app.keep_active() && idle_ms >= kDefaultActiveDurationMs;
     }
 
-    return 0;
+    return app.exit_code();
 }
 
 } // namespace skeleton

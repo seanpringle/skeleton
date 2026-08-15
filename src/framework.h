@@ -39,6 +39,20 @@ public:
     /// Override to return true if the app needs continuous high-FPS rendering
     /// even without user input (e.g. animations, streaming).
     virtual bool keep_active() const { return false; }
+
+    /// Schedule a capture of the framebuffer to path (PNG).
+    /// Runs in the main loop after this frame's rendering and before
+    /// SDL_RenderPresent(); outcome reported via on_screenshot_result().
+    void schedule_screenshot(std::string path);
+
+    /// Called from the main loop when a scheduled screenshot completes.
+    virtual void on_screenshot_result(const std::string& path, bool ok) {}
+
+    /// Request the main loop to exit after the current frame is presented.
+    void quit();
+
+    /// Exit code returned by run() on normal exit (window close / quit()).
+    virtual int exit_code() const { return 0; }
 };
 
 /// Enter the SDL/ImGui main loop.

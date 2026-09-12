@@ -220,14 +220,17 @@ struct GuiBootstrap {
             return;
         }
 
-        window = SDL_CreateWindow(title.c_str(), 1280, 720,
+        window = SDL_CreateWindow(title.c_str(), cfg.window_width, cfg.window_height,
             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (!window) {
             SDL_Log("SDL_CreateWindow error: %s", SDL_GetError());
             result_code = 1;
             return;
         }
-        SDL_MaximizeWindow(window);
+
+        if (cfg.maximize_window) {
+            SDL_MaximizeWindow(window);
+        }
 
         renderer = SDL_CreateRenderer(window, NULL);
         if (!renderer) {

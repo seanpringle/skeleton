@@ -14,6 +14,9 @@ struct Config {
     std::string font_mono;     // path to monospace font file
     std::string font_fallback; // path to symbol/emoji fallback font (empty = auto-detect)
     int font_size = 18;        // base font size in points (before display scaling)
+    int window_width = 1280;
+    int window_height = 720;
+    bool maximize_window = true;
 };
 
 } // namespace skeleton

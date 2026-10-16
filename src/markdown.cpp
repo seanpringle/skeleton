@@ -3,7 +3,6 @@
 
 #include <cassert>
 
-#define IMGUI_DEFINE_MATH_OPERATORS
 #include "imgui.h"
 
 #include <SDL3/SDL.h>

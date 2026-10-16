@@ -36,6 +36,8 @@ else()
     target_link_libraries(skel_md4c INTERFACE ${MD4C_LIB})
 endif()
 
+add_definitions(-DIMGUI_DEFINE_MATH_OPERATORS)
+
 # ── Sources ──
 set(SKEL_SOURCES
     framework.cpp

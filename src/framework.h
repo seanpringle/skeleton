@@ -15,6 +15,9 @@ namespace skeleton {
 extern SDL_Window* g_window;
 /// SDL renderer (for texture creation in ImageCache etc.).
 extern SDL_Renderer* g_renderer;
+/// SDL GPU device shared by the renderer and the app (NULL when the app did not
+/// provide one). Set by the framework during bootstrap.
+extern SDL_GPUDevice* g_gpu_device;
 /// Global image cache.
 extern ImageCache* g_image_cache;
 /// Mono font loaded by the framework (set during bootstrap).
@@ -32,6 +35,30 @@ public:
 
     /// Optional: called for every SDL event before the default handler.
     virtual void on_event(const SDL_Event& /*event*/) {}
+
+    /// Optional: create an SDL_GPUDevice for the app to render 3D content with.
+    ///
+    /// Called once by the framework *before* the SDL_Renderer is created. When a
+    /// device is returned, the framework creates the renderer with
+    /// SDL_CreateGPURenderer() so that the 2D renderer and the app share a single
+    /// GPU device (and therefore a single command queue / swapchain). The
+    /// framework owns the device and destroys it during shutdown, after the
+    /// renderer.
+    ///
+    /// Returning nullptr (the default) keeps the classic 2D-only behaviour.
+    virtual SDL_GPUDevice* create_gpu_device() { return nullptr; }
+
+    /// Optional: called after the render target has been cleared and before the
+    /// ImGui draw data is submitted.
+    ///
+    /// Use this to composite a 3D scene (or any other underlay) *underneath* the
+    /// 2D UI layer. The default implementation does nothing.
+    virtual void render_underlay() {}
+
+    /// Optional: called by the framework when it is about to tear down the
+    /// renderer and the GPU device. Release GPU resources here (the device is
+    /// still alive at this point).
+    virtual void shutdown() {}
 
     /// Window title. Override to set a custom title.
     virtual std::string title() const { return "skeleton"; }
@@ -68,6 +95,7 @@ int run(App& app, const Config& cfg = Config{});
 // to continue working without qualifying with skeleton::.
 using skeleton::g_window;
 using skeleton::g_renderer;
+using skeleton::g_gpu_device;
 using skeleton::g_image_cache;
 using skeleton::g_mono_font;
 using skeleton::App;

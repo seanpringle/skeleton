@@ -103,9 +103,43 @@ When the skeleton is updated, the app picks up fixes automatically.
 ```cpp
 extern SDL_Window*    g_window;      // SDL window handle
 extern SDL_Renderer*  g_renderer;    // for SDL textures
+extern SDL_GPUDevice* g_gpu_device;  // shared SDL_GPU device (NULL in 2D-only apps)
 extern ImageCache*    g_image_cache;
 extern ImFont*        g_mono_font;   // monospace font for code
 ```
+
+## 3D / SDL_GPU support (optional)
+
+Apps that need 3D can share a single `SDL_GPUDevice` with the 2D renderer
+("unified device route"): the app creates the device, the framework hands it to
+`SDL_CreateGPURenderer()`, so the SDL_Renderer and the app's own SDL_GPU command
+buffers live on the same device, queue and swapchain.
+
+```cpp
+class MyApp : public App {
+    SDL_GPUDevice* create_gpu_device() override {
+        // SPIR-V is the shader format used by the Vulkan backend.
+        return SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
+    }
+    void render_underlay() override {
+        // Draw the 3D scene here: it is composited *under* the ImGui layer.
+        gpu_scene.render();
+        SDL_RenderTexture(g_renderer, gpu_scene.as_sdl_texture(), nullptr, nullptr);
+    }
+    void shutdown() override {
+        gpu_scene.release();   // release GPU resources while the device is alive
+    }
+    void render() override { /* ImGui windows */ }
+};
+```
+
+| Hook | When | Purpose |
+|---|---|---|
+| `create_gpu_device()` | before the renderer is created | Provide a device to share with the renderer (default: `nullptr` → classic 2D behaviour) |
+| `render_underlay()` | after `SDL_RenderClear()`, before the ImGui draw data | Composite a 3D scene under the 2D UI |
+| `shutdown()` | before the renderer/device are destroyed | Release GPU resources while the device is still alive |
+
+All three hooks default to no-ops, so existing 2D apps are unaffected.
 
 ## Build & run (skeleton repo)
 

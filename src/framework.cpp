@@ -16,6 +16,7 @@ using namespace skeleton;
 namespace skeleton {
 SDL_Window* g_window = nullptr;
 SDL_Renderer* g_renderer = nullptr;
+SDL_GPUDevice* g_gpu_device = nullptr;
 ImageCache* g_image_cache = nullptr;
 ImFont* g_mono_font = nullptr;
 }
@@ -211,9 +212,10 @@ static void load_fonts(SDL_Window* window, const Config& cfg, float font_scale =
 struct GuiBootstrap {
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
+    SDL_GPUDevice* gpu_device = nullptr;
     int result_code = 0;
 
-    GuiBootstrap(const std::string& title, const Config& cfg) {
+    GuiBootstrap(const std::string& title, const Config& cfg, App& app) {
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
             SDL_Log("SDL_Init error: %s", SDL_GetError());
             result_code = 1;
@@ -232,7 +234,15 @@ struct GuiBootstrap {
             SDL_MaximizeWindow(window);
         }
 
-        renderer = SDL_CreateRenderer(window, NULL);
+        // Optional: the app may provide an SDL_GPUDevice so that 3D rendering
+        // (SDL_GPU) and 2D rendering (SDL_Renderer) share a single device,
+        // command queue and swapchain.
+        gpu_device = app.create_gpu_device();
+        if (gpu_device) {
+            renderer = SDL_CreateGPURenderer(gpu_device, window);
+        } else {
+            renderer = SDL_CreateRenderer(window, NULL);
+        }
         if (!renderer) {
             SDL_Log("SDL_CreateRenderer error: %s", SDL_GetError());
             result_code = 1;
@@ -241,6 +251,7 @@ struct GuiBootstrap {
 
         g_window = window;
         g_renderer = renderer;
+        g_gpu_device = gpu_device;
         g_image_cache = new ImageCache(renderer);
 
         SDL_SetRenderVSync(renderer, 1);
@@ -284,12 +295,17 @@ struct GuiBootstrap {
         g_image_cache = nullptr;
         g_window = nullptr;
         g_renderer = nullptr;
+        g_gpu_device = nullptr;
         ImGui_ImplSDLRenderer3_Shutdown();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
 
         if (renderer)
             SDL_DestroyRenderer(renderer);
+        // The device must outlive the renderer (and the app's GPU resources,
+        // which are released in App::shutdown() before we get here).
+        if (gpu_device)
+            SDL_DestroyGPUDevice(gpu_device);
         if (window)
             SDL_DestroyWindow(window);
         SDL_Quit();
@@ -347,9 +363,13 @@ int run(App& app, const Config& cfg) {
     g_screenshot = {};
     g_quit_requested = false;
 
-    GuiBootstrap gfx(app.title(), cfg);
-    if (gfx.result_code)
+    GuiBootstrap gfx(app.title(), cfg, app);
+    if (gfx.result_code) {
+        // The bootstrap failed: let the app release anything it already owns
+        // (the device may have been created before the renderer failed).
+        app.shutdown();
         return gfx.result_code;
+    }
 
     // ── Frame throttle state ──
     using Clock = std::chrono::steady_clock;
@@ -405,6 +425,10 @@ int run(App& app, const Config& cfg) {
         ImGui::Render();
         SDL_SetRenderDrawColor(gfx.renderer, 18, 18, 18, 255);
         SDL_RenderClear(gfx.renderer);
+
+        // ── Underlay (e.g. a 3D scene) sits between the clear and the UI ──
+        app.render_underlay();
+
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), gfx.renderer);
 
         // ── Scheduled screenshot (before present: captures the current backbuffer) ──
@@ -432,6 +456,9 @@ int run(App& app, const Config& cfg) {
 
         is_idle = !app.keep_active() && idle_ms >= kDefaultActiveDurationMs;
     }
+
+    // Give the app a chance to release GPU resources while the device is alive.
+    app.shutdown();
 
     return app.exit_code();
 }

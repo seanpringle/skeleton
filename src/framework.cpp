@@ -214,6 +214,12 @@ struct GuiBootstrap {
     SDL_Renderer* renderer = nullptr;
     SDL_GPUDevice* gpu_device = nullptr;
     int result_code = 0;
+    // How far the constructor got. Teardown must not touch a subsystem that was
+    // never initialised: an early return (renderer creation failed) used to reach
+    // ImGui_ImplSDLRenderer3_Shutdown() with no ImGui context and segfault.
+    bool imgui_context_ = false;
+    bool imgui_sdl_backend_ = false;
+    bool imgui_renderer_backend_ = false;
 
     GuiBootstrap(const std::string& title, const Config& cfg, App& app) {
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
@@ -222,15 +228,21 @@ struct GuiBootstrap {
             return;
         }
 
+        SDL_WindowFlags window_flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+        if (cfg.hidden_window) {
+            // Unmapped window: a batch of scripted runs must not flash a window each.
+            window_flags |= SDL_WINDOW_HIDDEN;
+            SDL_Log("Window: %dx%d (hidden)", cfg.window_width, cfg.window_height);
+        }
         window = SDL_CreateWindow(title.c_str(), cfg.window_width, cfg.window_height,
-            SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+            window_flags);
         if (!window) {
             SDL_Log("SDL_CreateWindow error: %s", SDL_GetError());
             result_code = 1;
             return;
         }
 
-        if (cfg.maximize_window) {
+        if (cfg.maximize_window && !cfg.hidden_window) {
             SDL_MaximizeWindow(window);
         }
 
@@ -258,6 +270,7 @@ struct GuiBootstrap {
 
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
+        imgui_context_ = true;
         ImGuiIO& io = ImGui::GetIO();
         io.IniFilename = nullptr;
         ImGui::StyleColorsDark();
@@ -287,7 +300,9 @@ struct GuiBootstrap {
         }
 
         ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
+        imgui_sdl_backend_ = true;
         ImGui_ImplSDLRenderer3_Init(renderer);
+        imgui_renderer_backend_ = true;
     }
 
     ~GuiBootstrap() {
@@ -296,9 +311,12 @@ struct GuiBootstrap {
         g_window = nullptr;
         g_renderer = nullptr;
         g_gpu_device = nullptr;
-        ImGui_ImplSDLRenderer3_Shutdown();
-        ImGui_ImplSDL3_Shutdown();
-        ImGui::DestroyContext();
+        if (imgui_renderer_backend_)
+            ImGui_ImplSDLRenderer3_Shutdown();
+        if (imgui_sdl_backend_)
+            ImGui_ImplSDL3_Shutdown();
+        if (imgui_context_)
+            ImGui::DestroyContext();
 
         if (renderer)
             SDL_DestroyRenderer(renderer);

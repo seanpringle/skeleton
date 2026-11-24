@@ -93,6 +93,7 @@ When the skeleton is updated, the app picks up fixes automatically.
 | Window title | Customisable via `title()` override |
 | Font loading | fontconfig auto-discovery, HiDPI scaling |
 | Frame throttle | Full rate for 2 s after last event, then ~10 FPS idle; opt out via `keep_active()` override |
+| Hidden window | `Config::hidden_window` creates the window unmapped (`SDL_WINDOW_HIDDEN`): nothing appears on the desktop, but swapchain creation, present and `SDL_RenderReadPixels` all still work. Use it for scripted capture / batch runs, which otherwise flash one window per process |
 | DPI changes | Handled dynamically on Wayland/macOS |
 | Markdown rendering | `render_content()` — all GFM block types |
 | Image cache | `ImageCache` with LRU eviction |
@@ -140,6 +141,24 @@ class MyApp : public App {
 | `shutdown()` | before the renderer/device are destroyed | Release GPU resources while the device is still alive |
 
 All three hooks default to no-ops, so existing 2D apps are unaffected.
+
+### Batches, captures and headless
+
+An SDL_Renderer needs a *presentable* surface, so a window is always created — but
+`Config::hidden_window` leaves it unmapped, which is the supported way to run a scripted
+capture (or a seed sweep) without flashing a window per process. Rendering, presenting and
+`SDL_RenderReadPixels` are unaffected (verified byte-identical output, X11/XWayland).
+
+These shortcuts do **not** work and fail quietly or loudly:
+
+| Attempt | Outcome |
+|---|---|
+| `SDL_VIDEODRIVER=dummy` | window is gone, but `SDL_CreateGPUDevice` fails → 3D content is missing from captures while the app still "passes" |
+| `SDL_VIDEODRIVER=offscreen` | `SDL_CreateRenderer: This surface does not support presenting!` |
+| `xvfb-run` under radv | `vkCreateSwapchainKHR VK_ERROR_INITIALIZATION_FAILED`; lavapipe is also rejected by SDL's device selection |
+
+A failed bootstrap exits with code 1 and the SDL error (teardown only shuts down the
+subsystems that actually initialised).
 
 ## Build & run (skeleton repo)
 

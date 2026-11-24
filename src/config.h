@@ -17,6 +17,11 @@ struct Config {
     int window_width = 1280;
     int window_height = 720;
     bool maximize_window = true;
+    // Create the window unmapped (SDL_WINDOW_HIDDEN): nothing appears on the
+    // desktop, but the surface is still a real window, so SDL_GPU/SDL_Renderer
+    // can create a swapchain, present and SDL_RenderReadPixels normally.
+    // Use for scripted capture / headless-batch runs.
+    bool hidden_window = false;
 };
 
 } // namespace skeleton
